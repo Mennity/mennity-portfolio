@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='UTF-8' />
+  <meta name='viewport' content='width=device-width, initial-scale=1' />
+  <title>mennity - Frontend Demo Portfolio</title>
+  <style>
+    :root{--bg:#0b1120;--card:#141f33;--text:#e8eefc;--muted:#93a4c3;--accent:#38bdf8;--border:#263653}
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(160deg,#0b1120,#101a2e 60%,#0b1120);color:var(--text);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+    .wrap{max-width:980px;margin:0 auto;padding:56px 20px}
+    .badge{display:inline-block;padding:5px 12px;border-radius:999px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);color:var(--accent);font-size:12px;margin-bottom:16px}
+    h1{margin:0;font-size:38px;letter-spacing:-1px}
+    .lead{color:var(--muted);max-width:680px;margin:14px 0 34px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+    a.card{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:24px;transition:transform .18s,border-color .18s}
+    a.card:hover{transform:translateY(-4px);border-color:var(--accent)}
+    .num{font-size:13px;color:var(--accent);font-weight:700}
+    a.card h2{font-size:20px;margin:10px 0 8px}
+    a.card p{color:var(--muted);font-size:14px;margin:0 0 16px}
+    .tag{display:inline-block;font-size:12px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:3px 9px;margin:0 5px 5px 0}
+    .open{color:var(--accent);font-size:14px;font-weight:600}
+    footer{margin-top:36px;color:var(--muted);font-size:13px}
+    @media(max-width:600px){h1{font-size:30px}}
+  </style>
+</head>
+<body>
+  <div class='wrap'>
+    <span class='badge'>Vue.js / JavaScript Frontend · Practice Demos</span>
+    <h1>Frontend Demo Portfolio</h1>
+    <p class='lead'>Three small, self-contained projects showing component design, API integration, and responsive bug fixing. Each demo runs in the browser with no build step.</p>
+    <div class='grid'>
+      <a class='card' href='demo-1-task-board.html'>
+        <span class='num'>DEMO 01</span>
+        <h2>Vue 3 Task Board</h2>
+        <p>Reusable child component, props and emits, computed filters, and tasks saved in localStorage.</p>
+        <span class='tag'>Vue 3</span><span class='tag'>Components</span><span class='tag'>localStorage</span>
+        <div class='open'>Open demo &rarr;</div>
+      </a>
+      <a class='card' href='demo-2-api-explorer.html'>
+        <span class='num'>DEMO 02</span>
+        <h2>Weather Cards</h2>
+        <p>Public REST API fetch, loading skeletons, error handling, and a graceful offline fallback.</p>
+        <span class='tag'>REST API</span><span class='tag'>fetch</span><span class='tag'>Responsive grid</span>
+        <div class='open'>Open demo &rarr;</div>
+      </a>
+      <a class='card' href='demo-3-responsive-fix.html'>
+        <span class='num'>DEMO 03</span>
+        <h2>Responsive Bug Fix</h2>
+        <p>Before / after comparison of a mobile overflow bug, with the exact CSS fixes explained.</p>
+        <span class='tag'>CSS</span><span class='tag'>Debugging</span><span class='tag'>Mobile</span>
+        <div class='open'>Open demo &rarr;</div>
+      </a>
+    </div>
+    <footer>Practice projects by Ma (@mennity) · hosted free on GitHub Pages</footer>
+  </div>
+</body>
+</html>
