@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='UTF-8' />
+  <meta name='viewport' content='width=device-width, initial-scale=1' />
+  <title>Responsive Bug Fix | Before &amp; After Demo</title>
+  <script src='https://unpkg.com/vue@3/dist/vue.global.prod.js'></script>
+  <style>
+    :root{--bg:#101010;--card:#191919;--text:#f2f2f2;--muted:#a3a3a3;--bad:#fb7185;--good:#4ade80;--border:#333}
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(150deg,#101010,#171717 55%,#0d0d0d);color:var(--text);font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+    .wrap{max-width:980px;margin:0 auto;padding:48px 20px}
+    .badge{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.4);color:var(--good);font-size:12px;margin-bottom:14px}
+    header h1{margin:0;font-size:32px;letter-spacing:-.5px}
+    header p{margin:8px 0 0;color:var(--muted)}
+    .switch{display:flex;gap:10px;margin:24px 0 12px;flex-wrap:wrap}
+    .switch button{border:1px solid var(--border);background:transparent;color:var(--muted);border-radius:10px;padding:10px 16px;cursor:pointer;font-weight:600}
+    .switch button.active.bad{color:var(--bad);border-color:var(--bad)}
+    .switch button.active.good{color:var(--good);border-color:var(--good)}
+    .hint{color:var(--muted);font-size:13px;margin-bottom:12px}
+    .preview{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;overflow-x:auto}
+    .mock{display:flex;gap:16px;min-height:330px}
+    .mock .side{flex:0 0 260px;width:260px;background:#232323;border-radius:12px;padding:16px}
+    .mock .main{flex:1;min-width:0;background:#202020;border-radius:12px;padding:16px}
+    .mock h2{margin:0 0 10px;font-size:22px}
+    .mock p{color:#d4d4d4}
+    .media{height:120px;border-radius:10px;background:linear-gradient(120deg,#3b82f6,#8b5cf6,#ec4899);margin:14px 0}
+    .mock table{border-collapse:collapse;width:100%;font-size:14px}
+    .mock th,.mock td{border:1px solid #444;padding:8px 10px;text-align:left}
+    .broken h2{white-space:nowrap}
+    .broken .media{width:600px;max-width:none}
+    .broken table{width:700px}
+    .broken .side{width:260px;flex:0 0 260px}
+    .fixed .mock{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+    .fixed h2{white-space:normal;overflow-wrap:anywhere}
+    .fixed .media{width:100%;max-width:100%;height:auto}
+    .fixed .table-wrap{width:100%;overflow-x:auto}
+    @media(min-width:760px){.fixed .mock{grid-template-columns:220px minmax(0,1fr)}}
+    .notes{margin-top:26px;display:grid;gap:12px}
+    .note{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--good);border-radius:12px;padding:16px 18px}
+    .note b{display:block;margin-bottom:6px}
+    code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;background:#0c0c0c;border:1px solid #2b2b2b;border-radius:6px;padding:2px 6px;color:#fbbf24}
+    footer{margin-top:24px;color:var(--muted);font-size:13px}
+    @media(max-width:600px){header h1{font-size:26px}}
+  </style>
+</head>
+<body>
+  <div id='app' class='wrap'></div>
+  <script>
+    (function () {
+      var root = document.getElementById('app');
+      if (!window.Vue) {
+        root.innerHTML = '<div class="preview">Vue CDN did not load. Please check your internet connection.</div>';
+        return;
+      }
+      Vue.createApp({
+        setup: function () {
+          var mode = Vue.ref('fixed');
+          return { mode: mode };
+        },
+        template: [
+          '<span class="badge">CSS Debugging · Before / After Demo</span>',
+          '<header><h1>Responsive Bug Fix</h1><p>The same layout before and after a mobile overflow fix. Resize the window or open on a phone.</p></header>',
+          '<div class="switch">',
+          '  <button :class="[\'bad\', {active: mode===\'broken\'}]" @click="mode=\'broken\'">Before - broken</button>',
+          '  <button :class="[\'good\', {active: mode===\'fixed\'}]" @click="mode=\'fixed\'">After - fixed</button>',
+          '</div>',
+          '<div class="hint">{{ mode===\'broken\' ? \'Horizontal scrollbar appears because fixed widths and nowrap text cannot shrink.\' : \'Fluid grid, wrapping text and a scrollable table wrapper keep everything inside the viewport.\' }}</div>',
+          '<section class="preview" :class="mode">',
+          '  <div class="mock">',
+          '    <aside class="side"><b>Navigation</b><p>Dashboard · Orders · Customers · Settings · Reports</p></aside>',
+          '    <main class="main">',
+          '      <h2>CustomerOrderDetailsComponentNeedsAFixOnSmallScreens</h2>',
+          '      <p>Long unbroken strings, fixed-width media and wide tables are three classic causes of horizontal overflow on mobile devices.</p>',
+          '      <div class="media"></div>',
+          '      <div class="table-wrap">',
+          '        <table><thead><tr><th>Order</th><th>Customer</th><th>Amount</th><th>Status</th></tr></thead>',
+          '        <tbody><tr><td>#10241</td><td>Ma Chen</td><td>$120.00</td><td>Paid</td></tr>',
+          '        <tr><td>#10242</td><td>Alex Wu</td><td>$89.50</td><td>Pending</td></tr></tbody></table>',
+          '      </div>',
+          '    </main>',
+          '  </div>',
+          '</section>',
+          '<section class="notes">',
+          '  <div class="note"><b>1. Long text forced the page wider</b><code>white-space: nowrap</code> on the heading was removed and replaced with <code>overflow-wrap: anywhere</code>.</div>',
+          '  <div class="note"><b>2. Fixed-width media overflowed</b>The banner had <code>width: 600px</code>. Now it uses <code>max-width: 100%</code> and <code>height: auto</code>.</div>',
+          '  <div class="note"><b>3. The table broke the layout</b>It is wrapped in a container with <code>overflow-x: auto</code>, so only the table scrolls, not the whole page.</div>',
+          '  <div class="note"><b>4. Sidebar never collapsed</b>Flex <code>0 0 260px</code> became a grid with <code>minmax(0, 1fr)</code>; below 760px the sidebar stacks on top.</div>',
+          '</section>',
+          '<footer>Practice demo · illustrates debugging and responsive CSS fixes</footer>'
+        ].join('')
+      }).mount('#app');
+    })();
+  </script>
+</body>
+</html>
