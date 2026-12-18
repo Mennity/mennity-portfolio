@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='UTF-8' />
+  <meta name='viewport' content='width=device-width, initial-scale=1' />
+  <title>Weather Cards | REST API Demo</title>
+  <script src='https://unpkg.com/vue@3/dist/vue.global.prod.js'></script>
+  <style>
+    :root{--bg:#07111f;--card:#101f33;--text:#e6f1ff;--muted:#8fa6c4;--accent:#5eead4;--border:#1e3a5f}
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#123b5e,#07111f 60%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+    .wrap{max-width:960px;margin:0 auto;padding:48px 20px}
+    .badge{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(94,234,212,.12);border:1px solid rgba(94,234,212,.4);color:var(--accent);font-size:12px;margin-bottom:14px}
+    header h1{margin:0;font-size:32px;letter-spacing:-.5px}
+    header p{margin:8px 0 0;color:var(--muted)}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:26px 0 14px}
+    input[type=text]{flex:1;min-width:220px;background:#08182a;border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);outline:none}
+    input[type=text]:focus{border-color:var(--accent)}
+    button{cursor:pointer;border:1px solid var(--border);background:rgba(94,234,212,.1);color:var(--accent);border-radius:10px;padding:12px 16px;font-weight:600}
+    .source{font-size:12px;color:var(--muted)}
+    .notice{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.35);color:#fca5a5;padding:12px 14px;border-radius:10px;margin-bottom:14px;font-size:13px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 18px 40px rgba(0,0,0,.2)}
+    .card .city{color:var(--muted);font-size:13px}
+    .card .icon{font-size:38px;margin:10px 0}
+    .card .temp{font-size:34px;font-weight:700;letter-spacing:-1px}
+    .card .cond{color:var(--accent);font-size:14px;margin-top:2px}
+    .card .hum{color:var(--muted);font-size:13px;margin-top:10px}
+    .skeleton{height:186px;border-radius:16px;background:linear-gradient(100deg,#101f33 30%,#1b3552 50%,#101f33 70%);background-size:200% 100%;animation:sh 1.3s linear infinite}
+    @keyframes sh{to{background-position-x:-200%}}
+    .empty{color:var(--muted);padding:30px;text-align:center}
+    footer{margin-top:24px;color:var(--muted);font-size:13px}
+    @media(max-width:600px){header h1{font-size:26px}}
+  </style>
+</head>
+<body>
+  <div id='app' class='wrap'></div>
+  <script>
+    (function () {
+      var root = document.getElementById('app');
+      if (!window.Vue) {
+        root.innerHTML = '<div class="card">Vue CDN did not load. Please check your internet connection.</div>';
+        return;
+      }
+      var CITIES = [
+        { name: 'Taipei', lat: 25.03, lon: 121.56, tz: 'Asia%2FTaipei' },
+        { name: 'Hong Kong', lat: 22.32, lon: 114.17, tz: 'Asia%2FHong_Kong' },
+        { name: 'Tokyo', lat: 35.69, lon: 139.69, tz: 'Asia%2FTokyo' },
+        { name: 'Singapore', lat: 1.35, lon: 103.82, tz: 'Asia%2FSingapore' }
+      ];
+      var FALLBACK = {
+        Taipei: { temp: 28, hum: 72, code: 2 },
+        'Hong Kong': { temp: 30, hum: 78, code: 1 },
+        Tokyo: { temp: 24, hum: 65, code: 3 },
+        Singapore: { temp: 31, hum: 80, code: 95 }
+      };
+      function describe(code) {
+        if (code === 0) return { icon: '☀️', text: 'Clear sky' };
+        if (code <= 3) return { icon: '⛅', text: 'Partly cloudy' };
+        if (code <= 48) return { icon: '🌫️', text: 'Foggy' };
+        if (code <= 67) return { icon: '🌧️', text: 'Rainy' };
+        if (code <= 77) return { icon: '🌨️', text: 'Snowy' };
+        if (code <= 82) return { icon: '🌦️', text: 'Showers' };
+        return { icon: '⛈️', text: 'Thunderstorm' };
+      }
+      Vue.createApp({
+        setup: function () {
+          var weather = Vue.ref([]);
+          var loading = Vue.ref(true);
+          var live = Vue.ref(false);
+          var error = Vue.ref('');
+          var query = Vue.ref('');
+          function toCard(name, data) {
+            var d = describe(data.code);
+            return { name: name, temp: data.temp, hum: data.hum, icon: d.icon, cond: d.text };
+          }
+          function load() {
+            loading.value = true;
+            error.value = '';
+            var jobs = CITIES.map(function (c) {
+              var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + c.lat +
+                        '&longitude=' + c.lon +
+                        '&current=temperature_2m,relative_humidity_2m,weather_code&timezone=' + c.tz;
+              return fetch(url).then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+              });
+            });
+            Promise.allSettled(jobs).then(function (results) {
+              var okCount = 0;
+              weather.value = results.map(function (res, i) {
+                var c = CITIES[i];
+                if (res.status === 'fulfilled' && res.value && res.value.current) {
+                  okCount++;
+                  var cur = res.value.current;
+                  return toCard(c.name, {
+                    temp: Math.round(cur.temperature_2m),
+                    hum: cur.relative_humidity_2m,
+                    code: cur.weather_code
+                  });
+                }
+                return toCard(c.name, FALLBACK[c.name]);
+              });
+              live.value = okCount > 0;
+              if (!okCount) error.value = 'Live API unavailable - showing offline demo data.';
+            }).catch(function () {
+              weather.value = CITIES.map(function (c) { return toCard(c.name, FALLBACK[c.name]); });
+              live.value = false;
+              error.value = 'Live API unavailable - showing offline demo data.';
+            }).then(function () { loading.value = false; });
+          }
+          var visible = Vue.computed(function () {
+            var q = query.value.trim().toLowerCase();
+            if (!q) return weather.value;
+            return weather.value.filter(function (w) { return w.name.toLowerCase().indexOf(q) !== -1; });
+          });
+          Vue.onMounted(load);
+          return { weather: weather, visible: visible, loading: loading, live: live,
+                   error: error, query: query, load: load };
+        },
+        template: [
+          '<span class="badge">Vue 3 + REST API · Demo</span>',
+          '<header><h1>Weather Cards</h1><p>Fetch, loading and error states, responsive card grid, graceful offline fallback.</p></header>',
+          '<div class="toolbar">',
+          '  <input type="text" v-model="query" placeholder="Filter cities" />',
+          '  <button @click="load">Refresh data</button>',
+          '  <span class="source">{{ live ? "Live: Open-Meteo API" : "Demo data" }}</span>',
+          '</div>',
+          '<div class="notice" v-if="error">{{ error }}</div>',
+          '<div class="grid" v-if="loading">',
+          '  <div class="skeleton" v-for="n in 4" :key="n"></div>',
+          '</div>',
+          '<div class="grid" v-else-if="visible.length">',
+          '  <article class="card" v-for="w in visible" :key="w.name">',
+          '    <div class="city">{{ w.name }}</div>',
+          '    <div class="icon">{{ w.icon }}</div>',
+          '    <div class="temp">{{ w.temp }}°</div>',
+          '    <div class="cond">{{ w.cond }}</div>',
+          '    <div class="hum">Humidity {{ w.hum }}%</div>',
+          '  </article>',
+          '</div>',
+          '<div class="empty" v-else>No city matches that filter.</div>',
+          '<footer>Practice demo · public API needs no key · works offline with sample data</footer>'
+        ].join('')
+      }).mount('#app');
+    })();
+  </script>
+</body>
+</html>
