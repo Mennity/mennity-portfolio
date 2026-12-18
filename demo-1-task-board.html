@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='UTF-8' />
+  <meta name='viewport' content='width=device-width, initial-scale=1' />
+  <title>Vue 3 Task Board | Demo</title>
+  <script src='https://unpkg.com/vue@3/dist/vue.global.prod.js'></script>
+  <style>
+    :root{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--ok:#34d399;--danger:#f87171;--border:#334155}
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(160deg,#0f172a,#111827 60%,#0b1220);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+    .wrap{max-width:880px;margin:0 auto;padding:48px 20px}
+    .badge{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);color:var(--accent);font-size:12px;margin-bottom:14px}
+    header h1{margin:0;font-size:32px;letter-spacing:-.5px}
+    header p{margin:8px 0 0;color:var(--muted)}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:26px 0}
+    .stat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px}
+    .stat b{display:block;font-size:26px}
+    .stat span{color:var(--muted);font-size:13px}
+    .panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    input[type=text]{flex:1;min-width:200px;background:#0b1220;border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);outline:none}
+    input[type=text]:focus{border-color:var(--accent)}
+    button{cursor:pointer;border:0;border-radius:10px;padding:12px 18px;font-weight:600;font-size:14px}
+    .primary{background:var(--accent);color:#06121f}
+    .filters{display:flex;gap:8px;margin:18px 0;flex-wrap:wrap}
+    .filters button{background:transparent;color:var(--muted);border:1px solid var(--border);padding:8px 14px}
+    .filters button.active{background:rgba(56,189,248,.15);color:var(--accent);border-color:rgba(56,189,248,.5)}
+    ul.tasks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+    .task{display:flex;align-items:center;gap:12px;background:#0b1220;border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+    .task.done .title{text-decoration:line-through;color:var(--muted)}
+    .task .title{flex:1;overflow-wrap:anywhere}
+    .tick{width:24px;height:24px;border-radius:6px;border:2px solid var(--muted);background:transparent;display:grid;place-items:center;padding:0;color:#06121f;font-size:14px}
+    .task.done .tick{background:var(--ok);border-color:var(--ok)}
+    .del{background:transparent;color:var(--danger);padding:6px 10px}
+    .empty{text-align:center;color:var(--muted);padding:36px 10px}
+    footer{margin-top:22px;color:var(--muted);font-size:13px;text-align:center}
+    @media(max-width:600px){.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:1/-1}header h1{font-size:26px}}
+  </style>
+</head>
+<body>
+  <div id='app' class='wrap'></div>
+  <script>
+    (function () {
+      var root = document.getElementById('app');
+      if (!window.Vue) {
+        root.innerHTML = '<div class="panel">Vue CDN did not load. Please check your internet connection.</div>';
+        return;
+      }
+      var TaskItem = {
+        props: ['task'],
+        emits: ['toggle', 'remove'],
+        template: [
+          '<li class="task" :class="{done: task.done}">',
+          '  <button class="tick" @click="$emit(\'toggle\', task.id)">{{ task.done ? "✓" : "" }}</button>',
+          '  <span class="title">{{ task.title }}</span>',
+          '  <button class="del" @click="$emit(\'remove\', task.id)">Delete</button>',
+          '</li>'
+        ].join('')
+      };
+      Vue.createApp({
+        components: { TaskItem: TaskItem },
+        setup: function () {
+          var seed = [
+            { id: 1, title: 'Fix Vue 3 prop warning in the navbar component', done: false },
+            { id: 2, title: 'Make the pricing table scrollable on mobile', done: false },
+            { id: 3, title: 'Connect the contact form to a REST endpoint', done: true }
+          ];
+          var tasks = Vue.ref([]);
+          var filter = Vue.ref('all');
+          var draft = Vue.ref('');
+          var nextId = Vue.ref(4);
+          try {
+            var saved = localStorage.getItem('mennity-demo-tasks');
+            tasks.value = saved ? JSON.parse(saved) : seed;
+            nextId.value = Math.max.apply(null, [0].concat(tasks.value.map(function (t) { return t.id; }))) + 1;
+          } catch (e) { tasks.value = seed; }
+          Vue.watch(tasks, function (v) {
+            try { localStorage.setItem('mennity-demo-tasks', JSON.stringify(v)); } catch (e) {}
+          }, { deep: true });
+          function add() {
+            var t = draft.value.trim();
+            if (!t) return;
+            tasks.value.unshift({ id: nextId.value++, title: t, done: false });
+            draft.value = '';
+          }
+          function toggle(id) {
+            var t = tasks.value.find(function (x) { return x.id === id; });
+            if (t) t.done = !t.done;
+          }
+          function remove(id) {
+            tasks.value = tasks.value.filter(function (x) { return x.id !== id; });
+          }
+          var filtered = Vue.computed(function () {
+            if (filter.value === 'all') return tasks.value;
+            return tasks.value.filter(function (t) {
+              return filter.value === 'active' ? !t.done : t.done;
+            });
+          });
+          var counts = Vue.computed(function () {
+            return {
+              all: tasks.value.length,
+              active: tasks.value.filter(function (t) { return !t.done; }).length,
+              done: tasks.value.filter(function (t) { return t.done; }).length
+            };
+          });
+          return { tasks: tasks, filter: filter, draft: draft, add: add, toggle: toggle,
+                   remove: remove, filtered: filtered, counts: counts };
+        },
+        template: [
+          '<span class="badge">Vue 3 Composition API · Demo</span>',
+          '<header><h1>Task Board</h1><p>Components, props & emits, computed state, filters and localStorage persistence.</p></header>',
+          '<div class="stats">',
+          '  <div class="stat"><b>{{ counts.all }}</b><span>Total tasks</span></div>',
+          '  <div class="stat"><b>{{ counts.active }}</b><span>Active</span></div>',
+          '  <div class="stat"><b>{{ counts.done }}</b><span>Done</span></div>',
+          '</div>',
+          '<section class="panel">',
+          '  <div class="row">',
+          '    <input type="text" v-model="draft" placeholder="Add a task, then press Enter" @keyup.enter="add" />',
+          '    <button class="primary" @click="add">Add task</button>',
+          '  </div>',
+          '  <div class="filters">',
+          '    <button v-for="f in [\'all\',\'active\',\'done\']" :key="f" :class="{active: filter===f}" @click="filter=f">{{ f }}</button>',
+          '  </div>',
+          '  <ul class="tasks" v-if="filtered.length">',
+          '    <task-item v-for="t in filtered" :key="t.id" :task="t" @toggle="toggle" @remove="remove" />',
+          '  </ul>',
+          '  <div class="empty" v-else>Nothing here yet. Add a task above.</div>',
+          '</section>',
+          '<footer>Practice demo · Vue 3 global build · no build step required</footer>'
+        ].join('')
+      }).mount('#app');
+    })();
+  </script>
+</body>
+</html>
