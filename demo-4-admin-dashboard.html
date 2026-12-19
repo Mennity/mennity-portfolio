@@ -114,10 +114,11 @@
               <option value=''>All statuses</option>
               <option>Open</option><option>Pending</option><option>Done</option>
             </select>
-            <select v-model='topicFilter'>
+            <select v-model='topicFilter' aria-label='Filter by topic'>
               <option value=''>All topics</option>
-              <option v-for='t in topTopics' :key='t.id' :value='t.id'>{{ t.title }}</option>
+              <option v-for='t in topTopics' :key='t.id' :value='t.id'>#{{ t.id }} {{ t.title.length > 42 ? t.title.slice(0, 42) + '…' : t.title }}</option>
             </select>
+            <button v-if='hasFilters' @click='resetFilters' class='ghost' title='Clear search and filters'>Clear filters</button>
           </div>
           <table>
             <thead><tr><th>ID</th><th>Customer</th><th>Topic</th><th>Message</th><th>Status</th><th></th></tr></thead>
@@ -133,7 +134,17 @@
                   <button class='rowbtn del' @click='removeRow(r)' title='Delete'>✕</button>
                 </td>
               </tr>
-              <tr v-if='!paged.length'><td colspan='6' class='em' style='text-align:center;padding:26px'>No messages match the current filter.</td></tr>
+              <tr v-if='!paged.length'>
+                <td colspan='6' class='em' style='text-align:center;padding:26px'>
+                  <div>No messages match the current filter<span v-if='hasFilters'> — {{ activeFilterSummary }}</span>.</div>
+                  <div v-if='hasFilters' style='margin-top:12px'>
+                    <button @click='resetFilters' class='ghost'>Clear filters</button>
+                    <button v-if='topicFilter && filteredIgnoringTopic.length' @click='clearTopic' class='primary' style='margin-left:8px'>
+                      Search all topics ({{ filteredIgnoringTopic.length }} matches)
+                    </button>
+                  </div>
+                </td>
+              </tr>
             </tbody>
           </table>
           <div class='pager'>
@@ -225,8 +236,9 @@
       computed: {
         rows: function () {
           var self = this;
-          var out = this.comments.filter(function (c) { return self.local.dels.indexOf(c.id) === -1; });
-          out.forEach(function (c) { if (self.local.edits[c.id]) out.push(self.local.edits[c.id]); });
+          var out = this.comments
+            .filter(function (c) { return self.local.dels.indexOf(c.id) === -1; })
+            .map(function (c) { return self.local.edits[c.id] || c; });
           this.local.adds.forEach(function (a) { out.push(a); });
           return out;
         },
@@ -267,7 +279,40 @@
           var counts = {}, self = this;
           this.rows.forEach(function (r) { counts[r.postId] = (counts[r.postId] || 0) + 1; });
           return this.topics.slice().sort(function (a, b) { return (counts[b.id] || 0) - (counts[a.id] || 0); }).slice(0, 12);
+        },
+        hasFilters: function () {
+          return !!(this.search.trim() || this.statusFilter || this.topicFilter);
+        },
+        activeFilterSummary: function () {
+          var parts = [];
+          if (this.search.trim()) parts.push('search "' + this.search.trim() + '"');
+          if (this.statusFilter) parts.push('status ' + this.statusFilter);
+          if (this.topicFilter) {
+            var tid = Number(this.topicFilter);
+            parts.push('topic #' + tid + ' "' + this.titleOf(tid) + '"');
+          }
+          return parts.join(' · ');
+        },
+        filteredIgnoringTopic: function () {
+          if (!this.topicFilter) return [];
+          var q = this.search.trim().toLowerCase(), self = this;
+          return this.rows.filter(function (r) {
+            var st = self.statusOf(r).toLowerCase();
+            if (self.statusFilter && st !== self.statusFilter.toLowerCase()) return false;
+            if (q) {
+              var c = self.customerOf(r);
+              var hay = (r.body + ' ' + c.name + ' ' + c.email + ' ' + self.titleOf(r.postId)).toLowerCase();
+              if (hay.indexOf(q) === -1) return false;
+            }
+            return true;
+          });
         }
+      },
+      watch: {
+        search: function () { this.page = 1; },
+        statusFilter: function () { this.page = 1; },
+        topicFilter: function () { this.page = 1; },
+        totalPages: function (n) { if (this.page > n) this.page = n; }
       },
       methods: {
         loadAll: function () {
@@ -332,7 +377,7 @@
           if (f.name.trim().length < 2) { this.modal.err = 'Customer name is required.'; return; }
           if (f.email && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(f.email)) { this.modal.err = 'Email looks invalid.'; return; }
           if (f.body.trim().length < 5) { this.modal.err = 'Message must be at least 5 characters.'; return; }
-          var rec = { id: this.modal.item ? this.modal.item.id : Date.now(), name: f.name, email: f.email, postId: f.postId, status: f.status, body: f.body.trim() };
+          var rec = { id: this.modal.item ? this.modal.item.id : Date.now(), name: f.name, email: f.email, postId: f.postId, status: f.status, body: f.body.trim(), _user: { name: f.name, email: f.email } };
           if (this.modal.mode === 'create') {
             this.local.adds.push(rec);
             this.toast('Message #' + rec.id + ' created (stored locally).');
@@ -362,6 +407,10 @@
           this.local = { adds: [], edits: {}, dels: [] };
           this.toast('Local changes cleared — showing live API data.');
         },
+        resetFilters: function () {
+          this.search = ''; this.statusFilter = ''; this.topicFilter = '';
+        },
+        clearTopic: function () { this.topicFilter = ''; },
         toast: function (m) {
           var self = this;
           this.toastMsg = m;
