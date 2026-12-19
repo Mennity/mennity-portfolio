@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+  <meta charset='UTF-8' />
+  <meta name='viewport' content='width=device-width, initial-scale=1' />
+  <title>Admin Dashboard | Vue 3 CRUD + REST Demo</title>
+  <script src='https://unpkg.com/vue@3/dist/vue.global.prod.js'></script>
+  <style>
+    :root{--bg:#07111f;--card:#101f33;--text:#e6f1ff;--muted:#8fa6c4;--accent:#5eead4;--border:#1e3a5f;--warn:#f5c26b;--danger:#f87171}
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#123b5e,#07111f 60%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+    .wrap{max-width:1080px;margin:0 auto;padding:36px 20px}
+    .badge{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(94,234,212,.12);border:1px solid rgba(94,234,212,.4);color:var(--accent);font-size:12px;margin-bottom:14px}
+    .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+    .brand{font-size:26px;font-weight:800;letter-spacing:-.5px}
+    .brand .hl{color:var(--accent)}
+    .sub{color:var(--muted);font-size:13px}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    button{cursor:pointer;border:1px solid var(--border);background:rgba(94,234,212,.1);color:var(--accent);border-radius:10px;padding:9px 14px;font-weight:600;font-size:13px}
+    button:hover{background:rgba(94,234,212,.2)}
+    button.primary{background:var(--accent);color:#06202a;border-color:var(--accent)}
+    button.ghost{background:transparent;color:var(--muted)}
+    button.danger{color:var(--danger);border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.08)}
+    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:20px 0}
+    .stat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+    .stat .v{font-size:22px;font-weight:700}
+    .stat .k{color:var(--muted);font-size:12px}
+    .cols{display:grid;grid-template-columns:1fr 300px;gap:16px}
+    @media(max-width:860px){.cols{grid-template-columns:1fr}}
+    .panel{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;padding:14px;border-bottom:1px solid var(--border)}
+    .toolbar input{flex:1;min-width:180px;background:#08182a;border:1px solid var(--border);border-radius:10px;padding:9px 12px;color:var(--text);outline:none;font-size:14px}
+    .toolbar input:focus{border-color:var(--accent)}
+    .toolbar select{background:#08182a;border:1px solid var(--border);border-radius:10px;padding:9px 10px;color:var(--text);outline:none;font-size:13px}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.6px;text-align:left;padding:10px 12px;border-bottom:1px solid var(--border)}
+    td{padding:11px 12px;border-bottom:1px solid rgba(30,58,95,.5);vertical-align:top}
+    tr:hover td{background:rgba(94,234,212,.04)}
+    .cid{color:var(--muted);font-family:ui-monospace,Consolas,monospace;font-size:12px}
+    .who{font-weight:600}
+    .em{color:var(--muted);font-size:12px}
+    .msg{color:var(--muted);max-width:340px}
+    .chip{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px}
+    .chip.open{color:var(--accent);background:rgba(94,234,212,.12)}
+    .chip.pending{color:var(--warn);background:rgba(245,194,107,.12)}
+    .chip.done{color:var(--muted);background:rgba(143,166,196,.12)}
+    .rowbtn{background:none;border:none;color:var(--muted);padding:2px 4px;font-size:15px}
+    .rowbtn:hover{color:var(--accent)}
+    .rowbtn.del:hover{color:var(--danger)}
+    .pager{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;gap:10px}
+    .pager .info{color:var(--muted);font-size:12px}
+    .pages{display:flex;gap:6px}
+    .pages button{padding:6px 10px;font-size:12px}
+    .pages button.on{background:var(--accent);color:#06202a;border-color:var(--accent)}
+    .pages button:disabled{opacity:.35;cursor:default}
+    .insight h3{margin:0;padding:14px 16px 0;font-size:14px}
+    .insight .body{padding:12px 16px 16px;font-size:13px}
+    .insight ul{margin:10px 0 0;padding-left:18px;color:var(--muted)}
+    .insight li{margin:6px 0}
+    .note{margin-top:12px;font-size:11px;color:var(--muted);border-top:1px dashed var(--border);padding-top:10px}
+    .skeleton{height:46px;margin:8px 12px;border-radius:8px;background:linear-gradient(100deg,#101f33 30%,#1b3552 50%,#101f33 70%);background-size:200% 100%;animation:sh 1.3s linear infinite}
+    @keyframes sh{to{background-position-x:-200%}}
+    .notice{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.35);color:#fca5a5;padding:12px 14px;border-radius:10px;margin:14px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .modal{position:fixed;inset:0;background:rgba(3,10,20,.7);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+    .modal .box{width:100%;max-width:480px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px}
+    .modal h3{margin:0 0 14px;font-size:16px}
+    .modal label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+    .modal input,.modal select,.modal textarea{width:100%;background:#08182a;border:1px solid var(--border);border-radius:9px;padding:9px 11px;color:var(--text);outline:none;font-size:14px;font-family:inherit}
+    .modal textarea{min-height:70px;resize:vertical}
+    .modal .err{color:var(--danger);font-size:12px;margin-top:8px;min-height:14px}
+    .mfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+    .toast{position:fixed;right:18px;bottom:18px;background:#0c2436;border:1px solid var(--accent);color:var(--text);padding:11px 16px;border-radius:10px;font-size:13px;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+    footer{margin-top:22px;color:var(--muted);font-size:12px}
+  </style>
+</head>
+<body>
+  <div id='app' class='wrap'>
+    <span class='badge'>Client app feature · Vue 3 · REST API · CRUD · On-device insight</span>
+    <div class='topbar'>
+      <div>
+        <div class='brand'>Nova<span class='hl'>Desk</span></div>
+        <div class='sub'>Support inbox for a client app — list / search / filter / paginate / CRUD, data from the public JSONPlaceholder REST API.</div>
+      </div>
+      <div class='actions'>
+        <button v-if='hasLocal' @click='clearLocal' class='danger'>Clear local changes</button>
+        <button @click='loadAll' class='ghost'>Refresh</button>
+        <button @click='openCreate' class='primary'>+ New message</button>
+      </div>
+    </div>
+
+    <div v-if='error' class='notice'>
+      <span>Could not reach the API (offline or network error). <b>Showing cached data</b> from the last good load, or the sample dataset.</span>
+      <button @click='loadAll'>Retry</button>
+    </div>
+
+    <div v-else-if='loading' class='panel'>
+      <div style='padding:14px 16px' class='sub'>Loading inbox…</div>
+      <div class='skeleton'></div><div class='skeleton'></div><div class='skeleton'></div><div class='skeleton'></div><div class='skeleton'></div>
+    </div>
+
+    <template v-else>
+      <div class='stats'>
+        <div class='stat'><div class='v'>{{ rows.length }}</div><div class='k'>Messages</div></div>
+        <div class='stat'><div class='v'>{{ topics.length }}</div><div class='k'>Topics</div></div>
+        <div class='stat'><div class='v'>{{ users.length }}</div><div class='k'>Customers</div></div>
+        <div class='stat'><div class='v'>{{ openCount }}</div><div class='k'>Open items</div></div>
+      </div>
+
+      <div class='cols'>
+        <section class='panel'>
+          <div class='toolbar'>
+            <input type='text' v-model='search' placeholder="Search message, customer, email…" />
+            <select v-model='statusFilter'>
+              <option value=''>All statuses</option>
+              <option>Open</option><option>Pending</option><option>Done</option>
+            </select>
+            <select v-model='topicFilter'>
+              <option value=''>All topics</option>
+              <option v-for='t in topTopics' :key='t.id' :value='t.id'>{{ t.title }}</option>
+            </select>
+          </div>
+          <table>
+            <thead><tr><th>ID</th><th>Customer</th><th>Topic</th><th>Message</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              <tr v-for='r in paged' :key='r.id'>
+                <td class='cid'>#{{ r.id }}</td>
+                <td><div class='who'>{{ customerOf(r).name }}</div><div class='em'>{{ customerOf(r).email }}</div></td>
+                <td class='em'>{{ titleOf(r.postId) }}</td>
+                <td class='msg' :title='r.body'>{{ r.body.slice(0, 64) }}{{ r.body.length > 64 ? '…' : '' }}</td>
+                <td><span class='chip' :class='statusOf(r).toLowerCase()'">{{ statusOf(r) }}</span></td>
+                <td style='white-space:nowrap'>
+                  <button class='rowbtn' @click='openEdit(r)' title='Edit'>✎</button>
+                  <button class='rowbtn del' @click='removeRow(r)' title='Delete'>✕</button>
+                </td>
+              </tr>
+              <tr v-if='!paged.length'><td colspan='6' class='em' style='text-align:center;padding:26px'>No messages match the current filter.</td></tr>
+            </tbody>
+          </table>
+          <div class='pager'>
+            <div class='info'>Showing {{ pageStart }}–{{ pageEnd }} of {{ filtered.length }}</div>
+            <div class='pages'>
+              <button :disabled='page<=1' @click='page--'>Prev</button>
+              <button v-for='p in visiblePages' :key='p' :class='{on:p===page}' @click='page=p'>{{ p }}</button>
+              <button :disabled='page>=totalPages' @click='page++'>Next</button>
+            </div>
+          </div>
+        </section>
+
+        <aside class='panel insight'>
+          <h3>AI insight <span class='em'>(on-device)</span></h3>
+          <div class='body'>
+            <button @click='genInsight' :disabled='insight.busy' style='width:100%'>{{ insight.busy ? 'Analyzing…' : 'Generate insight' }}</button>
+            <ul v-if='insight.shown'>
+              <li v-for='l in insight.lines.slice(0, insight.shown)' :key='l'>{{ l }}</li>
+            </ul>
+            <p class='note'>Heuristic scan (word frequency + lexical sentiment) that runs fully in the browser — no network. In production this slot is a one-line swap for an LLM call.</p>
+          </div>
+        </aside>
+      </div>
+    </template>
+
+    <div v-if='modal' class='modal' @click.self='modal=null'>
+      <div class='box'>
+        <h3>{{ modal.mode==='create' ? 'New message' : 'Edit message #'+modal.item.id }}</h3>
+        <label>Customer name</label>
+        <input v-model='modal.form.name' placeholder='Jane Doe' />
+        <label>Email</label>
+        <input v-model='modal.form.email' placeholder='jane@company.com' />
+        <label>Topic</label>
+        <select v-model='modal.form.postId'>
+          <option v-for='t in topTopics' :key='t.id' :value='t.id'>{{ t.title }}</option>
+        </select>
+        <label>Status</label>
+        <select v-model='modal.form.status'>
+          <option>Open</option><option>Pending</option><option>Done</option>
+        </select>
+        <label>Message</label>
+        <textarea v-model='modal.form.body' placeholder='What is the customer saying?'></textarea>
+        <div class='err' v-if='modal.err'>{{ modal.err }}</div>
+        <div class='mfoot'>
+          <button @click='modal=null' class='ghost'>Cancel</button>
+          <button @click='save' class='primary'>Save</button>
+        </div>
+      </div>
+    </div>
+
+    <div v-if='toastMsg' class='toast'>{{ toastMsg }}</div>
+    <footer>Practice project by Ma (@mennity) · Vue 3 CDN, no build step · data: jsonplaceholder.typicode.com</footer>
+  </div>
+
+  <script>
+  (function () {
+    var root = document.getElementById('app');
+    if (!window.Vue) {
+      root.innerHTML = '<div class="notice">Vue CDN did not load. Please check your internet connection.</div>';
+      return;
+    }
+    var LS_KEY = 'nova-desk-local-v1';
+    var API = 'https://jsonplaceholder.typicode.com';
+    // Deterministic offline sample so the demo still renders without a network.
+    var SAMPLE = {
+      comments: (function () {
+        var out = [];
+        for (var i = 1; i <= 40; i++) out.push({ id: i, postId: ((i * 7) % 100) + 1, body: 'Sample message ' + i + ' — quick offline seed data.' });
+        return out;
+      })(),
+      users: [
+        { id: 1, name: 'Lebschnatchh', email: 'lucio@hilpert.name' }, { id: 2, name: 'Amik', email: 'oyl@example.org' }
+      ],
+      posts: []
+    };
+
+    Vue.createApp({
+      data: function () {
+        return {
+          loading: true, error: false,
+          comments: [], users: [], topics: [],
+          search: '', statusFilter: '', topicFilter: '',
+          page: 1, pageSize: 10,
+          modal: null, toastMsg: '', toastTimer: null,
+          insight: { busy: false, lines: [], shown: 0, timer: null },
+          local: { adds: [], edits: {}, dels: [] }
+        };
+      },
+      computed: {
+        rows: function () {
+          var self = this;
+          var out = this.comments.filter(function (c) { return self.local.dels.indexOf(c.id) === -1; });
+          out.forEach(function (c) { if (self.local.edits[c.id]) out.push(self.local.edits[c.id]); });
+          this.local.adds.forEach(function (a) { out.push(a); });
+          return out;
+        },
+        hasLocal: function () {
+          return this.local.adds.length || Object.keys(this.local.edits).length || this.local.dels.length;
+        },
+        filtered: function () {
+          var q = this.search.trim().toLowerCase(), self = this;
+          return this.rows.filter(function (r) {
+            if (self.topicFilter && String(r.postId) !== String(self.topicFilter)) return false;
+            var st = self.statusOf(r).toLowerCase();
+            if (self.statusFilter && st !== self.statusFilter.toLowerCase()) return false;
+            if (q) {
+              var hay = (r.body + ' ' + self.customerOf(r).name + ' ' + self.customerOf(r).email + ' ' + self.titleOf(r.postId)).toLowerCase();
+              if (hay.indexOf(q) === -1) return false;
+            }
+            return true;
+          });
+        },
+        paged: function () {
+          var s = (this.page - 1) * this.pageSize;
+          return this.filtered.slice(s, s + this.pageSize);
+        },
+        totalPages: function () { return Math.max(1, Math.ceil(this.filtered.length / this.pageSize)); },
+        pageStart: function () { return this.filtered.length ? (this.page - 1) * this.pageSize + 1 : 0; },
+        pageEnd: function () { return Math.min(this.filtered.length, this.page * this.pageSize); },
+        visiblePages: function () {
+          var all = this.totalPages, start = Math.max(1, this.page - 2), end = Math.min(all, start + 4), out = [];
+          for (var p = start; p <= end; p++) out.push(p);
+          return out;
+        },
+        openCount: function () {
+          var self = this, n = 0;
+          this.rows.forEach(function (r) { if (self.statusOf(r) === 'Open') n++; });
+          return n;
+        },
+        topTopics: function () {
+          var counts = {}, self = this;
+          this.rows.forEach(function (r) { counts[r.postId] = (counts[r.postId] || 0) + 1; });
+          return this.topics.slice().sort(function (a, b) { return (counts[b.id] || 0) - (counts[a.id] || 0); }).slice(0, 12);
+        }
+      },
+      methods: {
+        loadAll: function () {
+          var self = this;
+          this.loading = true; this.error = false;
+          Promise.all([
+            this.get(API + '/comments'),
+            this.get(API + '/users'),
+            this.get(API + '/posts')
+          ]).then(function (res) {
+            self.comments = res[0]; self.users = res[1]; self.topics = res[2];
+            self.loading = false;
+          }).catch(function () {
+            if (self.comments.length) { self.error = true; }
+            else {
+              self.comments = SAMPLE.comments; self.users = SAMPLE.users;
+              self.topics = [{ id: 1, title: 'General' }];
+              self.error = true;
+            }
+            self.loading = false;
+          });
+        },
+        get: function (url) {
+          var ctrl = new AbortController();
+          var t = setTimeout(function () { ctrl.abort(); }, 8000);
+          return fetch(url, { signal: ctrl.signal }).then(function (r) {
+            if (!r.ok) throw new Error(r.status);
+            return r.json();
+          }).finally(function () { clearTimeout(t); });
+        },
+        titleOf: function (id) {
+          var t = this.topics.find(function (x) { return x.id === id; });
+          return t ? t.title : 'Topic ' + id;
+        },
+        customerOf: function (r) {
+          if (r._user) return r._user;
+          var u = this.users.length ? this.users[(r.id * 7) % this.users.length] : { name: 'Customer ' + r.id, email: 'c' + r.id + '@example.com' };
+          return { name: u.name, email: u.email };
+        },
+        statusOf: function (r) {
+          if (r.status) return r.status;
+          var x = (r.id * 13) % 5;
+          return x < 2 ? 'Open' : (x < 4 ? 'Pending' : 'Done');
+        },
+        openCreate: function () {
+          var self = this;
+          this.modal = { mode: 'create', err: '', form: { name: '', email: '', postId: this.topTopics[0] ? this.topTopics[0].id : 1, status: 'Open', body: '' } };
+          // auto-fill a sensible customer from the api user pool
+          if (this.users.length) {
+            var u = this.users[self.local.adds.length % this.users.length];
+            this.modal.form.name = u.name; this.modal.form.email = u.email;
+          }
+        },
+        openEdit: function (r) {
+          var self = this;
+          var base = self.local.edits[r.id] || r;
+          var c = this.customerOf(base);
+          this.modal = { mode: 'edit', item: r, err: '', form: { name: c.name, email: c.email, postId: base.postId, status: this.statusOf(base), body: base.body } };
+        },
+        save: function () {
+          var f = this.modal.form;
+          if (f.name.trim().length < 2) { this.modal.err = 'Customer name is required.'; return; }
+          if (f.email && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(f.email)) { this.modal.err = 'Email looks invalid.'; return; }
+          if (f.body.trim().length < 5) { this.modal.err = 'Message must be at least 5 characters.'; return; }
+          var rec = { id: this.modal.item ? this.modal.item.id : Date.now(), name: f.name, email: f.email, postId: f.postId, status: f.status, body: f.body.trim() };
+          if (this.modal.mode === 'create') {
+            this.local.adds.push(rec);
+            this.toast('Message #' + rec.id + ' created (stored locally).');
+          } else {
+            var isAdd = false, self = this;
+            for (var i = 0; i < self.local.adds.length; i++) if (self.local.adds[i].id === rec.id) isAdd = true;
+            if (isAdd) {
+              for (var j = 0; j < self.local.adds.length; j++) if (self.local.adds[j].id === rec.id) { self.local.adds[j] = rec; break; }
+            } else {
+              this.local.edits[this.modal.item.id] = Object.assign({}, this.local.edits[this.modal.item.id] || this.modal.item, rec, { _user: { name: f.name, email: f.email } });
+            }
+            this.toast('Message #' + rec.id + ' updated (stored locally).');
+          }
+          this.modal = null;
+        },
+        removeRow: function (r) {
+          if (!window.confirm('Delete message #' + r.id + '? (local only, until you clear or refresh)')) return;
+          if (this.local.adds.some(function (a) { return a.id === r.id; })) {
+            this.local.adds = this.local.adds.filter(function (a) { return a.id !== r.id; });
+          } else {
+            this.local.dels.push(r.id);
+            delete this.local.edits[r.id];
+          }
+          this.toast('Message #' + r.id + ' deleted (local only).');
+        },
+        clearLocal: function () {
+          this.local = { adds: [], edits: {}, dels: [] };
+          this.toast('Local changes cleared — showing live API data.');
+        },
+        toast: function (m) {
+          var self = this;
+          this.toastMsg = m;
+          clearTimeout(this.toastTimer);
+          this.toastTimer = setTimeout(function () { self.toastMsg = ''; }, 2600);
+        },
+        genInsight: function () {
+          if (this.insight.busy) return;
+            var self = this, rows = this.filtered;
+            this.insight.busy = true; this.insight.lines = []; this.insight.shown = 0;
+            setTimeout(function () {
+              var stop = { the:1, a:1, an:1, and:1, or:1, but:1, is:1, are:1, was:1, be:1, to:1, of:1, in:1, on:1, at:1, it:1, its:1, for:1, with:1, as:1, that:1, this:1, from:1, by:1, you:1, your:1, we:1, our:1, i:1, me:1, my:1, will:1, would:1, can:1, could:1, should:1, has:1, have:1, had:1, not:1, no:1, so:1, if:1, then:1, they:1, them:1, their:1, what:1, which:1, who:1, when:1, where:1, how:1, why:1, about:1, into:1, over:1, after:1, before:1, all:1, any:1, some:1, there:1, here:1, than:1, too:1, very:1, just:1, only:1, also:1, out:1, up:1, down:1, one:1, two:1, new:1, like:1, more:1, most:1, other:1, such:1, same:1 };
+              var freq = {}, pos = ['love','great','thank','good','works','fixed','happy','nice','easy','fast','awesome','help'], neg = ['broken','bug','bugs','fail','failed','error','errors','slow','issue','issues','problem','problems','crash','wrong','cannot','cant'];
+              var p = 0, n = 0;
+              rows.forEach(function (r) {
+                (r.body || '').toLowerCase().replace(/[^a-z']/g, ' ').split(/\s+/).forEach(function (w) {
+                  if (w.length < 4 || stop[w]) return;
+                  freq[w] = (freq[w] || 0) + 1;
+                });
+                pos.forEach(function (k) { if ((r.body || '').toLowerCase().indexOf(k) !== -1) p++; });
+                neg.forEach(function (k) { if ((r.body || '').toLowerCase().indexOf(k) !== -1) n++; });
+              });
+              var topWords = Object.keys(freq).sort(function (a, b) { return freq[b] - freq[a]; }).slice(0, 5);
+              var counts = {}, self2 = self;
+              rows.forEach(function (r) { counts[r.postId] = (counts[r.postId] || 0) + 1; });
+              var topTopic = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0];
+              var openItems = 0;
+              rows.forEach(function (r) { if (self2.statusOf(r) === 'Open') openItems++; });
+              var lines = [
+                'Analyzed ' + rows.length + ' messages under the current filter.',
+                'Hottest topic: "' + (topTopic ? self2.titleOf(topTopic) : 'n/a') + '" (' + (topTopic ? counts[topTopic] : 0) + ' mentions).',
+                'Recurring terms: ' + (topWords.join(', ') || '—'),
+                'Lexical sentiment: ' + p + ' positive / ' + n + ' negative signals.',
+                'Suggested next step: prioritize the ' + openItems + ' open items' + (topWords[0] ? '; "' + topWords[0] + '" is the most discussed keyword.' : '.')
+              ];
+              self.insight.lines = lines; self.insight.busy = false;
+              clearInterval(self.insight.timer);
+              self.insight.timer = setInterval(function () {
+                self.insight.shown++;
+                if (self.insight.shown >= lines.length) clearInterval(self.insight.timer);
+              }, 320);
+            }, 850);
+        }
+      },
+      created: function () { this.loadAll(); }
+    }).mount('#app');
+  })();
+  </script>
+</body>
+</html>
