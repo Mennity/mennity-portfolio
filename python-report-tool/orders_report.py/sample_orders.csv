@@ -1,0 +1,17 @@
+order_id,customer,email,region,product,amount,order_date
+ORD-1001,Alice Wang,alice.wang@example.com,China,Standing Desk,129.90,2026-01-04
+ORD-1002,Bob Li,bob.li@example.com,CN,Monitor Arm,39.50,01/06/2026
+ORD-1001,Alice Wang,alice.wang@example.com,China,Standing Desk,129.90,2026-01-04
+ORD-1003,Carol Zhang,carol-zhang@@gmail.com,UK,Ergonomic Chair,89.00,06.01.2026
+ORD-1004,David O.,david@corp.io,US,Laptop Stand,25.99,2026-01-02
+ORD-1004,David O.,dave@corp.io,US,Laptop Stand,25.99,2026-01-02
+ORD-1005,Eve Park,eve@park.co,KR,Desk Lamp,18.75,12/31/2025
+ORD-1006,Frank Wu,frank@wu.dev,China,Monitor Arm,39.50,N/A
+ORD-1007,Grace Lin,grace@lin.tw,TW,Desk Chair,120.00,2026-01-08
+ORD-1008,,henry@oak.com,US,Desk Mat,15.00,2026-01-09
+ORD-1009,Isabel Moore,isa@moore.uk,UK,Laptop Sleeve,12.40,01/15/2026
+ORD-1002,Bob Li,bob.li@example.com,CN,Monitor Arm,39.50,01/06/2026
+ORD-1010,Jack Tao,jack@tao.cn,China,Standing Desk,-30.00,2026-01-10
+ORD-1011,Kate Sun,kate.sun@sun.org,CN,Desk Lamp,18.75,15.01.2026
+ORD-1004,David O.,david@corp.io,US,Laptop Stand,25.99,2026-01-02
+ORD-1012,Liam Chen,liam@chen.ai,US,Monitor Arm,abc,2026-01-11
